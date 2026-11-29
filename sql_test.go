@@ -22,7 +22,7 @@ func TestSQL_Conn(t *testing.T) {
 
 		res := p.Conn("default")
 		must.True(t, res.IsPresent())
-		must.Equal(t, db, res.OrElse(nil))
+		must.Equal(t, db, res.UnwrapOr(nil))
 	})
 
 	t.Run("positive/Conn fallback to default", func(t *testing.T) {
@@ -31,7 +31,7 @@ func TestSQL_Conn(t *testing.T) {
 
 		res := p.Conn("other")
 		must.True(t, res.IsPresent())
-		must.Equal(t, db, res.OrElse(nil))
+		must.Equal(t, db, res.UnwrapOr(nil))
 	})
 
 	t.Run("negative/Conn not found", func(t *testing.T) {
@@ -51,7 +51,7 @@ func TestSQL_ConnNoDefault(t *testing.T) {
 
 		res := p.ConnNoDefault("other")
 		must.True(t, res.IsPresent())
-		must.Equal(t, db, res.OrElse(nil))
+		must.Equal(t, db, res.UnwrapOr(nil))
 	})
 
 	t.Run("negative/not found", func(t *testing.T) {
@@ -225,6 +225,6 @@ func TestSQL_configurePool(t *testing.T) {
 
 	conn := p.ConnNoDefault("default")
 	must.True(t, conn.IsPresent())
-	must.Equal(t, 7, conn.OrElse(nil).Stats().MaxOpenConnections)
+	must.Equal(t, 7, conn.UnwrapOr(nil).Stats().MaxOpenConnections)
 	must.Nil(t, mock.ExpectationsWereMet())
 }

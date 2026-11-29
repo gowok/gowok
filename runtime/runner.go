@@ -90,7 +90,7 @@ func (r *Runtime) gracefulStopRun() {
 		<-r.gracefulStop
 
 		r.Cancel()
-		r.gracefulStopFunc.OrElse(func() {})()
+		r.gracefulStopFunc.UnwrapOr(func() {})()
 		exit(0)
 	}()
 }

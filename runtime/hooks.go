@@ -28,17 +28,17 @@ func (h *Hooks) SetOnStopped(hook func()) {
 }
 
 func (h *Hooks) Init() func() {
-	return h.init.OrElse(func() {})
+	return h.init.UnwrapOr(func() {})
 }
 
 func (h *Hooks) OnStarting() func() {
-	return h.onStarting.OrElse(func() {})
+	return h.onStarting.UnwrapOr(func() {})
 }
 
 func (h *Hooks) OnStarted() func() {
-	return h.onStarted.OrElse(func() {})
+	return h.onStarted.UnwrapOr(func() {})
 }
 
 func (h *Hooks) OnStopped() func() {
-	return h.onStopped.OrElse(func() {})
+	return h.onStopped.UnwrapOr(func() {})
 }

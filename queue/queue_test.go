@@ -44,7 +44,7 @@ func TestClient(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := Client(tc.args...).OrElse(nil); got != tc.want {
+			if got := Client(tc.args...).UnwrapOr(nil); got != tc.want {
 				t.Fatalf("Client() = %p, want %p", got, tc.want)
 			}
 		})
@@ -64,7 +64,7 @@ func TestRegister(t *testing.T) {
 	Register("test-replace", first)
 	Register("test-replace", second)
 
-	if got := Client("test-replace").OrElse(nil); got != second {
+	if got := Client("test-replace").UnwrapOr(nil); got != second {
 		t.Fatalf("Client() = %p, want replacement %p", got, second)
 	}
 }
