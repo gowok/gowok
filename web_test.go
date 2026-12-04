@@ -690,11 +690,12 @@ func TestWeb_AuthBearerConfigures(t *testing.T) {
 	resetIgniter()
 	defer resetIgniter()
 
-	p := configure(config.Config{Web: config.Web{
+	p, err := configure(config.Config{Web: config.Web{
 		Enabled:    true,
 		Host:       ":8080",
 		AuthBearer: some.Of(config.WebAuthBearer{Enabled: true}),
 	}})
+	must.Nil(t, err)
 	must.NotNil(t, p)
 
 	Configures(WebConfigureAuthBearer(WebConfigureAuthBearerInput{
@@ -874,11 +875,12 @@ func TestWeb_AuthBasicConfigures(t *testing.T) {
 	resetIgniter()
 	defer resetIgniter()
 
-	p := configure(config.Config{Web: config.Web{
+	p, err := configure(config.Config{Web: config.Web{
 		Enabled:   true,
 		Host:      ":8080",
 		AuthBasic: some.Of(config.WebAuthBasic{Enabled: true}),
 	}})
+	must.Nil(t, err)
 	must.NotNil(t, p)
 
 	Configures(WebConfigureAuthBasic(WebConfigureAuthBasicInput{

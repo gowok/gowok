@@ -3,6 +3,7 @@ package gowok
 import (
 	"context"
 	"flag"
+	"fmt"
 	"log/slog"
 	"os"
 	"sync"
@@ -25,11 +26,11 @@ var _project = singleton.New(func() *Project {
 	return nil
 })
 
-func configure(configs ...any) *Project {
+func configure(configs ...any) (*Project, error) {
 	p := *_project()
 	if p != nil {
 		if len(configs) <= 0 {
-			return p
+			return p, nil
 		}
 	}
 
@@ -55,8 +56,7 @@ func configure(configs ...any) *Project {
 	if configPath != "" {
 		_conf, _confRaw, err := newConfig(configPath, Flags().EnvFile)
 		if err != nil {
-			slog.Error("config: failed to load", "error", err)
-			return nil
+			return nil, fmt.Errorf("config: failed to load %q: %w", configPath, err)
 		}
 		conf = _conf
 		confRaw = _confRaw
@@ -67,8 +67,7 @@ func configure(configs ...any) *Project {
 		case string:
 			_conf, _confRaw, err := newConfig(c, "")
 			if err != nil {
-				slog.Error("config: failed to load", "error", err)
-				return nil
+				return nil, fmt.Errorf("config: failed to load %q: %w", c, err)
 			}
 			conf = _conf
 			confRaw = _confRaw
@@ -105,7 +104,7 @@ func configure(configs ...any) *Project {
 	}
 
 	_project(project)
-	return project
+	return project, nil
 }
 
 func (p *Project) run() {
@@ -140,26 +139,46 @@ func stop() {
 }
 
 func Shutdown() {
-	p := configure()
+	p, err := configure()
+	if err != nil {
+		slog.Error("gowok: shutdown skipped, project is not configured", "error", err)
+		return
+	}
 	p.runtime.Shutdown()
 }
 
-func (p *Project) Run(config ...any) {
-	p = configure(config...)
+func RunE(config ...any) error {
+	p, err := configure(config...)
+	if err != nil {
+		return err
+	}
 	p.runtime.AddRunFunc(p.run)
 	p.runtime.Run(Config.Forever)
+	return nil
+}
+
+func (p *Project) Run(config ...any) {
+	if err := RunE(config...); err != nil {
+		slog.Error("gowok: startup aborted", "error", err)
+		os.Exit(1)
+	}
 }
 
 func Run(config ...any) {
-	p := configure(config...)
-	p.Run()
+	if err := RunE(config...); err != nil {
+		slog.Error("gowok: startup aborted", "error", err)
+		os.Exit(1)
+	}
 }
 
-func Configures(configures ...ConfigureFunc) *Project {
-	p := configure()
+func Configures(configures ...ConfigureFunc) (*Project, error) {
+	p, err := configure()
+	if err != nil {
+		return nil, err
+	}
 	p.configures = append(p.configures, configures...)
 	for _, configure := range configures {
 		configure(p.runtime.Context())
 	}
-	return p
+	return p, nil
 }

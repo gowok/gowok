@@ -3,11 +3,11 @@ package gowok
 import (
 	"context"
 	"errors"
-	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -35,7 +35,8 @@ func TestIgniter_Configure(t *testing.T) {
 
 	t.Run("positive/basic configuration", func(t *testing.T) {
 		resetIgniter()
-		p := configure()
+		p, err := configure()
+		must.Nil(t, err)
 		must.NotNil(t, p)
 	})
 
@@ -44,7 +45,8 @@ func TestIgniter_Configure(t *testing.T) {
 		c := config.Config{
 			ENV: "prod",
 		}
-		p := configure(c)
+		p, err := configure(c)
+		must.Nil(t, err)
 		must.Equal(t, "prod", Config.ENV)
 		must.NotNil(t, p)
 	})
@@ -53,29 +55,31 @@ func TestIgniter_Configure(t *testing.T) {
 		resetIgniter()
 		oldLogger := slog.Default()
 		defer slog.SetDefault(oldLogger)
-		configure()
+		_, err := configure()
+		must.Nil(t, err)
 		_, ok := slog.Default().Handler().(*slog.JSONHandler)
 		must.True(t, ok)
 	})
 
 	t.Run("negative/invalid file path", func(t *testing.T) {
 		resetIgniter()
-		oldLogger := slog.Default()
-		oldStdout := os.Stdout
-		r, w, err := os.Pipe()
-		must.Nil(t, err)
-		os.Stdout = w
-		defer func() {
-			os.Stdout = oldStdout
-			slog.SetDefault(oldLogger)
-		}()
 
-		must.Nil(t, configure("non-existent-file.yaml"))
+		_, err := configure("non-existent-file.yaml")
+		must.NotNil(t, err)
+		must.True(t, strings.Contains(err.Error(), "non-existent-file.yaml"))
+	})
 
-		must.Nil(t, w.Close())
-		out, err := io.ReadAll(r)
-		must.Nil(t, err)
-		must.True(t, strings.Contains(string(out), `"level":"ERROR"`))
+	t.Run("negative/malformed yaml reports line", func(t *testing.T) {
+		resetIgniter()
+
+		path := filepath.Join(t.TempDir(), "broken.yaml")
+		content := "web:\n  enabled: true\n wrong: [unclosed\n"
+		must.Nil(t, os.WriteFile(path, []byte(content), 0o600))
+
+		_, err := configure(path)
+		must.NotNil(t, err)
+		must.True(t, strings.Contains(err.Error(), path))
+		must.True(t, strings.Contains(err.Error(), "line"))
 	})
 }
 
@@ -97,7 +101,8 @@ func TestIgniter_Run(t *testing.T) {
 			Web: config.Web{Enabled: true},
 			Net: config.Net{Enabled: true},
 		}
-		p := configure(c)
+		p, err := configure(c)
+		must.Nil(t, err)
 		Config.Forever = false
 
 		startingCalled := false
@@ -145,7 +150,8 @@ func TestIgniter_Shutdown(t *testing.T) {
 
 	t.Run("positive/shutdown", func(t *testing.T) {
 		resetIgniter()
-		configure()
+		_, err := configure()
+		must.Nil(t, err)
 		Shutdown()
 	})
 }
@@ -169,9 +175,10 @@ func TestIgniter_Configures(t *testing.T) {
 	t.Run("positive/configures", func(t *testing.T) {
 		resetIgniter()
 		called := false
-		p := Configures(func(context.Context) {
+		p, err := Configures(func(context.Context) {
 			called = true
 		})
+		must.Nil(t, err)
 		must.NotNil(t, p)
 		must.True(t, called)
 		must.Equal(t, 1, len(p.configures))
